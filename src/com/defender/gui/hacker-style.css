@@ -1,0 +1,186 @@
+.root {
+    -fx-background-color: #000000;
+}
+
+.label {
+    -fx-text-fill: #00ff41;
+    -fx-font-family: "Consolas", "Courier New", monospace;
+}
+
+.text-field {
+    -fx-background-color: #111111;
+    -fx-text-fill: #00ff41;
+    -fx-border-color: #00ff41;
+    -fx-border-radius: 5;
+}
+
+.button {
+    -fx-background-color: transparent;
+    -fx-text-fill: #00ff41;
+    -fx-border-color: #00ff41;
+    -fx-border-radius: 5;
+    -fx-font-family: "Consolas", "Courier New", monospace;
+    -fx-cursor: hand;
+}
+
+.button:hover {
+    -fx-background-color: #00ff41;
+    -fx-text-fill: black;
+    -fx-effect: dropshadow(gaussian, #00ff41, 10, 0.5, 0, 0);
+}
+
+.text-area {
+    -fx-control-inner-background: black;
+    -fx-text-fill: #00ff41;
+    -fx-font-family: "Consolas", "Courier New", monospace;
+}
+
+.progress-bar {
+    -fx-accent: #00ff41;
+}
+
+/* Chart Styling */
+.chart {
+    -fx-background-color: rgba(0, 0, 0, 0.8);
+    -fx-border-color: #00ff41;
+    -fx-border-width: 1px;
+}
+
+.chart-title {
+    -fx-text-fill: #00ff41;
+    -fx-font-family: "Consolas", "Courier New", monospace;
+    -fx-font-size: 14px;
+}
+
+.chart-legend {
+    -fx-background-color: transparent;
+    -fx-text-fill: #00ff41;
+}
+
+.axis {
+    -fx-tick-label-fill: #00ff41;
+    -fx-font-family: "Consolas", "Courier New", monospace;
+}
+
+.axis-label {
+    -fx-text-fill: #00ff41;
+    -fx-font-family: "Consolas", "Courier New", monospace;
+}
+
+.chart-series-line {
+    -fx-stroke-width: 2px;
+}
+
+.progress-indicator {
+    -fx-accent: #00ff41;
+}
+
+/* Control Panel Styling */
+.control-panel {
+    -fx-background-color: rgba(0, 0, 0, 0.85);
+    -fx-border-color: #00ff41;
+    -fx-border-width: 2px;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-padding: 15;
+    -fx-effect: dropshadow(gaussian, #00ff41, 8, 0.3, 0, 0);
+}
+
+/* Center alignment for main container */
+.main-container {
+    -fx-alignment: center;
+}
+
+/* Enhanced button styling for better visibility */
+.control-button {
+    -fx-background-color: rgba(0, 255, 65, 0.1);
+    -fx-text-fill: #00ff41;
+    -fx-border-color: #00ff41;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-border-width: 1.5px;
+    -fx-font-family: "Consolas", "Courier New", monospace;
+    -fx-font-weight: bold;
+    -fx-padding: 8 16;
+    -fx-cursor: hand;
+}
+
+.control-button:hover {
+    -fx-background-color: rgba(0, 255, 65, 0.2);
+    -fx-text-fill: #00ff41;
+    -fx-effect: dropshadow(gaussian, #00ff41, 5, 0.4, 0, 0);
+}
+
+/* Threat Panel Styling - Prominent and Eye-catching */
+.threat-panel {
+    -fx-background-color: rgba(25, 25, 25, 0.9);
+    -fx-border-color: #ff0000;
+    -fx-border-width: 3px;
+    -fx-border-radius: 15;
+    -fx-background-radius: 15;
+    -fx-padding: 20;
+    -fx-effect: dropshadow(gaussian, #ff0000, 12, 0.5, 0, 0);
+    -fx-min-height: 200px;
+}
+
+/* Enhanced Threat Gauge Styling */
+.threat-gauge {
+    -fx-accent: #00ff41;
+    -fx-progress-color: #00ff41;
+}
+
+.threat-gauge .percentage {
+    -fx-fill: #00ff41;
+    -fx-font-family: "Consolas", "Courier New", monospace;
+    -fx-font-weight: bold;
+    -fx-font-size: 16px;
+}
+
+.threat-gauge .track {
+    -fx-background-color: rgba(255, 255, 255, 0.1);
+    -fx-background-insets: 0;
+}
+
+/* Pie Chart Panel with Blue Border */
+.pie-chart-panel {
+    -fx-background-color: rgba(0, 0, 0, 0.85);
+    -fx-border-color: #2196F3; /* Beautiful Blue Border */
+    -fx-border-width: 3px;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+    -fx-effect: dropshadow(gaussian, #2196F3, 10, 0.4, 0, 0);
+}
+
+/* Enhanced Pie Chart Styling */
+.attractive-pie-chart {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+.attractive-pie-chart .chart-title {
+    -fx-text-fill: #2196F3;
+    -fx-font-family: "Consolas", "Courier New", monospace;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+
+.attractive-pie-chart .chart-legend {
+    -fx-background-color: rgba(33, 150, 243, 0.1);
+    -fx-border-color: #2196F3;
+    -fx-border-radius: 5;
+    -fx-background-radius: 5;
+    -fx-padding: 10;
+}
+
+.attractive-pie-chart .chart-legend-item-text {
+    -fx-fill: #FFFFFF;
+    -fx-font-family: "Consolas", "Courier New", monospace;
+    -fx-font-weight: bold;
+}
+
+/* Pie Chart Slice Hover Effects */
+.chart-pie:hover {
+    -fx-effect: dropshadow(gaussian, derive(-fx-pie-color, 50%), 8, 0.6, 0, 0);
+    -fx-scale-x: 1.05;
+    -fx-scale-y: 1.05;
+}
