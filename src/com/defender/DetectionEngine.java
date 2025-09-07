@@ -15,10 +15,10 @@ import java.util.logging.Level;
 public class DetectionEngine {
     private static final Logger LOGGER = Logger.getLogger(DetectionEngine.class.getName());
     
-    // Detection thresholds
-    private static final int MODIFICATION_THRESHOLD = 10; // files
-    private static final int DELETION_THRESHOLD = 5; // files
-    private static final long TIME_WINDOW_SECONDS = 2; // seconds
+    // Detection thresholds - lowered for better multi-machine detection
+    private static final int MODIFICATION_THRESHOLD = 5; // reduced from 10
+    private static final int DELETION_THRESHOLD = 3; // reduced from 5
+    private static final long TIME_WINDOW_SECONDS = 3; // increased from 2
     
     // Track file modifications
     private final ConcurrentLinkedQueue<FileEvent> recentModifications;
@@ -31,9 +31,9 @@ public class DetectionEngine {
     private final DetectionCallback callback;
     
     // Statistics
-    private long totalModifications = 0;
-    private long totalDeletions = 0;
-    private long alertsTriggered = 0;
+    private volatile long totalModifications = 0;
+    private volatile long totalDeletions = 0;
+    private volatile long alertsTriggered = 0;
     
     public interface DetectionCallback {
         void onRansomwareDetected(String type, int fileCount, long timeWindowSeconds);
@@ -80,7 +80,7 @@ public class DetectionEngine {
             ));
             callback.onRansomwareDetected("Modification", currentCount, TIME_WINDOW_SECONDS);
         } else {
-            LOGGER.fine(String.format("File modifications in window: %d/%d",
+            LOGGER.fine(String.format("File modifications in window: %d/%d", 
                 currentCount, MODIFICATION_THRESHOLD));
         }
     }

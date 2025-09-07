@@ -17,26 +17,22 @@ import java.util.logging.Logger;
  */
 public class EmergencyResponse {
     private static final Logger LOGGER = Logger.getLogger(EmergencyResponse.class.getName());
-
+    
     private final EmergencyCallback callback;
     private volatile boolean emergencyMode = false;
-
+    
     public interface EmergencyCallback {
         void onEmergencyStarted();
-
         void onNetworkDisconnected(boolean success);
-
         void onSystemShutdownInitiated();
-
         void onEmergencyComplete();
-
         void onEmergencyError(Exception e);
     }
-
+    
     public EmergencyResponse(EmergencyCallback callback) {
         this.callback = callback;
     }
-
+    
     /**
      * Execute emergency response sequence
      */
@@ -45,29 +41,29 @@ public class EmergencyResponse {
             LOGGER.warning("Emergency response already in progress");
             return;
         }
-
+        
         emergencyMode = true;
         callback.onEmergencyStarted();
-        LOGGER.severe("EXECUTING EMERGENCY RESPONSE - RANSOMWARE DETECTED!");
-
+        LOGGER.severe("🚨 EXECUTING EMERGENCY RESPONSE - RANSOMWARE DETECTED!");
+        
         CompletableFuture.runAsync(() -> {
             try {
                 boolean networkDisconnected = disconnectNetwork();
                 callback.onNetworkDisconnected(networkDisconnected);
-
+                
                 if (networkDisconnected) {
-                    LOGGER.info("Network disconnected successfully");
+                    LOGGER.info("✅ Network disconnected successfully");
                 } else {
-                    LOGGER.warning("Failed to disconnect network");
+                    LOGGER.warning("❌ Failed to disconnect network");
                 }
-
+                
                 // Wait a moment to let network drop propagate
-                Thread.sleep(1000);
-
+                Thread.sleep(2000);
+                
                 callback.onSystemShutdownInitiated();
                 initiateSystemShutdown();
-
                 callback.onEmergencyComplete();
+                
             } catch (Exception e) {
                 LOGGER.log(Level.SEVERE, "Error during emergency response", e);
                 callback.onEmergencyError(e);
@@ -76,7 +72,7 @@ public class EmergencyResponse {
             }
         });
     }
-
+    
     /**
      * Disconnect from network based on operating system
      */
@@ -96,7 +92,7 @@ public class EmergencyResponse {
             return false;
         }
     }
-
+    
     /**
      * Disconnect network on Windows.
      * Strategy:
@@ -105,7 +101,7 @@ public class EmergencyResponse {
      */
     private boolean disconnectWindowsNetwork() throws IOException, InterruptedException {
         LOGGER.info("Disconnecting Windows network...");
-
+        
         // 1) Try ipconfig /release (Windows official)
         ProcessResult release = runCommand(Duration.ofSeconds(10), "ipconfig", "/release");
         if (release.finished && release.exitCode == 0) {
@@ -114,20 +110,20 @@ public class EmergencyResponse {
         } else {
             LOGGER.warning("ipconfig /release did not succeed or timed out; attempting to disable adapters via netsh");
         }
-
+        
         // 2) Fallback: disable all non-loopback adapters using netsh
         ProcessResult show = runCommand(Duration.ofSeconds(10), "netsh", "interface", "show", "interface");
         if (!show.finished || show.exitCode != 0) {
             LOGGER.warning("Failed to enumerate interfaces via netsh");
             return false;
         }
-
+        
         List<String> names = parseInterfaceNamesFromNetsh(show.stdout);
         boolean allOk = true;
         for (String name : names) {
             // Try to disable each interface
-            ProcessResult disable = runCommand(Duration.ofSeconds(8),
-                    "netsh", "interface", "set", "interface", "name=" + name, "admin=disabled");
+            ProcessResult disable = runCommand(Duration.ofSeconds(8), 
+                "netsh", "interface", "set", "interface", "name=" + name, "admin=disabled");
             if (!disable.finished || disable.exitCode != 0) {
                 LOGGER.warning("Failed to disable interface via netsh: " + name);
                 allOk = false;
@@ -137,22 +133,22 @@ public class EmergencyResponse {
         }
         return allOk && !names.isEmpty();
     }
-
+    
     /**
      * Extract interface names from 'netsh interface show interface' output by
      * column start of "Interface Name".
      */
     private List<String> parseInterfaceNamesFromNetsh(String output) {
         List<String> names = new ArrayList<>();
-        if (output == null)
-            return names;
+        if (output == null) return names;
+        
         String[] lines = output.split("\\R");
         int nameStartIdx = -1;
         boolean headerPassed = false;
-
+        
         for (String line : lines) {
-            if (line == null || line.trim().isEmpty())
-                continue;
+            if (line == null || line.trim().isEmpty()) continue;
+            
             if (!headerPassed) {
                 int idx = line.indexOf("Interface Name");
                 if (idx >= 0) {
@@ -161,34 +157,31 @@ public class EmergencyResponse {
                 }
                 continue;
             }
+            
             // Skip dashed separator line
-            if (line.trim().startsWith("---"))
-                continue;
-
+            if (line.trim().startsWith("---")) continue;
+            
             if (nameStartIdx >= 0 && line.length() > nameStartIdx) {
                 String name = line.substring(nameStartIdx).trim();
-                if (name.isEmpty())
-                    continue;
+                if (name.isEmpty()) continue;
                 // Skip loopback pseudo interfaces if present
-                if (name.toLowerCase().contains("loopback"))
-                    continue;
+                if (name.toLowerCase().contains("loopback")) continue;
                 names.add(name);
             }
         }
         return names;
     }
-
+    
     /**
      * Disconnect network on Linux/Kali.
      * Strategy:
      * 1) If nmcli exists, use: nmcli networking off
-     * 2) Else, bring down all non-loopback interfaces via ip link set dev <iface>
-     * down
-     * 3) Else, fallback to ifconfig <iface> down
+     * 2) Else, bring down all non-loopback interfaces via ip link set dev down
+     * 3) Else, fallback to ifconfig down
      */
     private boolean disconnectLinuxNetwork() throws IOException, InterruptedException {
         LOGGER.info("Disconnecting Linux network...");
-
+        
         // 1) Prefer NetworkManager control if available
         if (commandExists("nmcli")) {
             ProcessResult nm = runCommand(Duration.ofSeconds(10), "nmcli", "networking", "off");
@@ -199,8 +192,8 @@ public class EmergencyResponse {
                 LOGGER.warning("nmcli networking off failed or timed out, will try interface-level down");
             }
         }
-
-        // 2) Try iproute2: ip -o link show + ip link set dev <iface> down
+        
+        // 2) Try iproute2: ip -o link show + ip link set dev down
         String ipCmd = resolveLinuxCmd("ip");
         if (ipCmd != null) {
             ProcessResult list = runCommand(Duration.ofSeconds(8), ipCmd, "-o", "link", "show");
@@ -215,7 +208,7 @@ public class EmergencyResponse {
                 LOGGER.warning("Failed to list interfaces with ip link");
             }
         }
-
+        
         // 3) Fallback to ifconfig
         String ifconfigCmd = resolveLinuxCmd("ifconfig");
         if (ifconfigCmd != null) {
@@ -231,17 +224,16 @@ public class EmergencyResponse {
                 LOGGER.warning("Failed to list interfaces with ifconfig -a");
             }
         }
-
+        
         LOGGER.warning("Unsupported Linux environment for network disconnect (no nmcli/ip/ifconfig usable)");
         return false;
     }
-
-    private boolean bringDownInterfacesWithIp(String ipCmd, List<String> ifaces)
-            throws IOException, InterruptedException {
+    
+    private boolean bringDownInterfacesWithIp(String ipCmd, List<String> ifaces) 
+        throws IOException, InterruptedException {
         boolean allOk = true;
         for (String iface : ifaces) {
-            if ("lo".equals(iface))
-                continue;
+            if ("lo".equals(iface)) continue;
             ProcessResult down = runCommand(Duration.ofSeconds(5), ipCmd, "link", "set", "dev", iface, "down");
             if (!down.finished || down.exitCode != 0) {
                 LOGGER.warning("Failed to bring down iface via ip: " + iface);
@@ -252,13 +244,12 @@ public class EmergencyResponse {
         }
         return allOk;
     }
-
-    private boolean bringDownInterfacesWithIfconfig(String ifconfigCmd, List<String> ifaces)
-            throws IOException, InterruptedException {
+    
+    private boolean bringDownInterfacesWithIfconfig(String ifconfigCmd, List<String> ifaces) 
+        throws IOException, InterruptedException {
         boolean allOk = true;
         for (String iface : ifaces) {
-            if ("lo".equals(iface))
-                continue;
+            if ("lo".equals(iface)) continue;
             ProcessResult down = runCommand(Duration.ofSeconds(5), ifconfigCmd, iface, "down");
             if (!down.finished || down.exitCode != 0) {
                 LOGGER.warning("Failed to bring down iface via ifconfig: " + iface);
@@ -269,45 +260,42 @@ public class EmergencyResponse {
         }
         return allOk;
     }
-
+    
     private List<String> parseInterfacesFromIpLink(String output) {
         List<String> names = new ArrayList<>();
-        if (output == null)
-            return names;
+        if (output == null) return names;
+        
         String[] lines = output.split("\\R");
         for (String line : lines) {
             // Format: "2: eth0: <...>"
             int firstColon = line.indexOf(':');
-            if (firstColon < 0)
-                continue;
+            if (firstColon < 0) continue;
             int secondColon = line.indexOf(':', firstColon + 1);
-            if (secondColon < 0)
-                continue;
+            if (secondColon < 0) continue;
+            
             String name = line.substring(firstColon + 1, secondColon).trim();
             // After first colon there's a space then ifname; sometimes includes '@'
             // Split on spaces then take first token
             String[] parts = name.split("\\s+");
             if (parts.length > 0) {
                 String iface = parts[0];
-                if (iface.contains("@"))
+                if (iface.contains("@")) 
                     iface = iface.substring(0, iface.indexOf('@'));
-                if (!iface.isEmpty())
+                if (!iface.isEmpty()) 
                     names.add(iface);
             }
         }
         return names;
     }
-
+    
     private List<String> parseInterfacesFromIfconfig(String output) {
         List<String> names = new ArrayList<>();
-        if (output == null)
-            return names;
+        if (output == null) return names;
+        
         String[] lines = output.split("\\R");
         for (String line : lines) {
-            if (line.isEmpty())
-                continue;
-            // Interface lines typically start at column 0 with "eth0: flags=..." or "wlan0:
-            // ..."
+            if (line.isEmpty()) continue;
+            // Interface lines typically start at column 0 with "eth0: flags=..." or "wlan0: ..."
             if (!Character.isWhitespace(line.charAt(0))) {
                 String[] tokens = line.split(":");
                 if (tokens.length > 0) {
@@ -320,21 +308,20 @@ public class EmergencyResponse {
         }
         return names;
     }
-
+    
     private String resolveLinuxCmd(String cmd) throws IOException, InterruptedException {
         // Try plain name
-        if (commandExists(cmd))
-            return cmd;
+        if (commandExists(cmd)) return cmd;
+        
         // Try /usr/sbin and /sbin for administrative tools
         String abs1 = "/usr/sbin/" + cmd;
         String abs2 = "/sbin/" + cmd;
-        if (fileExists(abs1))
-            return abs1;
-        if (fileExists(abs2))
-            return abs2;
+        if (fileExists(abs1)) return abs1;
+        if (fileExists(abs2)) return abs2;
+        
         return null;
     }
-
+    
     private boolean commandExists(String cmd) throws IOException, InterruptedException {
         String os = System.getProperty("os.name").toLowerCase();
         if (os.contains("windows")) {
@@ -345,19 +332,19 @@ public class EmergencyResponse {
             return r.finished && r.exitCode == 0;
         }
     }
-
+    
     private boolean fileExists(String absolutePath) throws IOException, InterruptedException {
         ProcessResult r = runCommand(Duration.ofSeconds(3), "test", "-x", absolutePath);
         return r.finished && r.exitCode == 0;
     }
-
+    
     /**
      * Initiate system shutdown
      */
     private void initiateSystemShutdown() throws IOException {
         String os = System.getProperty("os.name").toLowerCase();
-        LOGGER.severe("INITIATING EMERGENCY SYSTEM SHUTDOWN");
-
+        LOGGER.severe("💀 INITIATING EMERGENCY SYSTEM SHUTDOWN");
+        
         List<String> cmd = new ArrayList<>();
         if (os.contains("windows")) {
             // Immediate forced shutdown with comment
@@ -377,7 +364,7 @@ public class EmergencyResponse {
             LOGGER.severe("Unsupported operating system for shutdown: " + os);
             return;
         }
-
+        
         try {
             new ProcessBuilder(cmd).start();
             LOGGER.info("System shutdown command executed");
@@ -386,7 +373,7 @@ public class EmergencyResponse {
             throw e;
         }
     }
-
+    
     /**
      * Test network disconnection capability without actually disconnecting
      */
@@ -397,10 +384,8 @@ public class EmergencyResponse {
                 ProcessResult r = runCommand(Duration.ofSeconds(5), "ipconfig", "/?");
                 return r.finished && r.exitCode == 0;
             } else if (os.contains("linux") || os.contains("unix")) {
-                if (commandExists("nmcli"))
-                    return true;
-                if (commandExists("ip"))
-                    return true;
+                if (commandExists("nmcli")) return true;
+                if (commandExists("ip")) return true;
                 return commandExists("ifconfig");
             } else {
                 return false;
@@ -410,19 +395,19 @@ public class EmergencyResponse {
             return false;
         }
     }
-
+    
     public boolean isEmergencyMode() {
         return emergencyMode;
     }
-
+    
     // -------- Helper to run commands with timeout and capture output --------
-
+    
     private static class ProcessResult {
         final boolean finished;
         final int exitCode;
         final String stdout;
         final String stderr;
-
+        
         ProcessResult(boolean finished, int exitCode, String stdout, String stderr) {
             this.finished = finished;
             this.exitCode = exitCode;
@@ -430,44 +415,43 @@ public class EmergencyResponse {
             this.stderr = stderr;
         }
     }
-
+    
     private ProcessResult runCommand(Duration timeout, String... command) throws IOException, InterruptedException {
         ProcessBuilder pb = new ProcessBuilder(command);
         Process p = pb.start();
-
+        
         StringBuilder out = new StringBuilder();
         StringBuilder err = new StringBuilder();
-
         Thread tout = new Thread(() -> readStream(p.getInputStream(), out));
         Thread terr = new Thread(() -> readStream(p.getErrorStream(), err));
+        
         tout.start();
         terr.start();
-
+        
         boolean finished = p.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS);
         if (!finished) {
             p.destroyForcibly();
         }
+        
         // Ensure we consumed streams
         try {
             tout.join(100);
-        } catch (InterruptedException ignored) {
-        }
+        } catch (InterruptedException ignored) {}
+        
         try {
             terr.join(100);
-        } catch (InterruptedException ignored) {
-        }
-
+        } catch (InterruptedException ignored) {}
+        
         int code = finished ? p.exitValue() : -1;
         return new ProcessResult(finished, code, out.toString(), err.toString());
     }
-
+    
     private void readStream(java.io.InputStream is, StringBuilder sb) {
         try (BufferedReader br = new BufferedReader(new InputStreamReader(is))) {
             String line;
             while ((line = br.readLine()) != null) {
                 sb.append(line).append(System.lineSeparator());
             }
-        } catch (IOException ignored) {
-        }
+        } catch (IOException ignored) {}
     }
 }

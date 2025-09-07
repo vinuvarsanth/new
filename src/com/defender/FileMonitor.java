@@ -17,7 +17,7 @@ public class FileMonitor {
     
     private WatchService watchService;
     private ExecutorService executorService;
-    private boolean monitoring = false;
+    private volatile boolean monitoring = false;
     private Path monitoredPath;
     private DetectionEngine detectionEngine;
     private FileMonitorCallback callback;
@@ -61,7 +61,6 @@ public class FileMonitor {
         
         // Start monitoring in background thread
         executorService.submit(this::monitorLoop);
-        
         callback.onMonitoringStarted(directoryPath);
         LOGGER.info("Started monitoring: " + directoryPath);
     }
